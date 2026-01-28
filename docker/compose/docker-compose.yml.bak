@@ -1,0 +1,35 @@
+
+services:
+  redis:
+    image: redis:6.2-alpine
+    container_name: my-redis-amd
+    platform: linux/amd64
+    ports:
+      - "16379:6379"
+    volumes:
+      - ./redis-data:/data
+      - ./redis.conf:/usr/local/etc/redis/redis.conf
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    networks:
+      - tgos-net
+
+  bot:
+    build: .
+    container_name: bgos-bot-1.00
+    depends_on:
+      - redis
+    environment:
+      DENO_TMPDIR: "/tmp"
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - ./tmp:/tmp
+    working_dir: /app
+    restart: unless-stopped
+    networks:
+      - tgos-net
+
+networks:
+  tgos-net:
+

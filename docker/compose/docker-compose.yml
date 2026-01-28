@@ -1,0 +1,52 @@
+#version: '3.8'
+#name: tg
+
+services:
+  # Tor代理服务
+  tor:
+    image: dockurr/tor
+    container_name: tor-socks
+    restart: unless-stopped
+    expose: ["9050"]
+    networks: [tgos-net]
+
+  redis:
+    image: redis:6.2-alpine
+    container_name: my-redis-amd
+    platform: linux/amd64
+    ports:
+      - "16379:6379"
+    volumes:
+      - ./redis-data:/data
+      - ./redis.conf:/usr/local/etc/redis/redis.conf
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    networks:
+      - tgos-net
+
+  bot:
+    build: ../..
+    container_name: bgos-bot-1.00
+    depends_on:
+      - redis
+      - tor
+    environment:
+      DENO_TMPDIR: "/tmp"
+      NODE_ENV: dev
+      TOR_SOCKS_HOST: "tor-socks"  # Tor SOCKS代理地址
+      TOR_SOCKS_PORT: "9050"  # Tor SOCKS代理端口
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - ./tmp:/tmp
+    working_dir: /app
+    # 关键：用启动脚本启动，确保torsocks配置正确
+    entrypoint: ["/app/start.sh"]
+    restart: unless-stopped
+    networks:
+      - tgos-net
+
+
+networks:
+  tgos-net:
+

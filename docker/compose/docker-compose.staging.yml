@@ -1,0 +1,47 @@
+version: '3.8'
+services:
+  redis:
+    image: redis:7.0-alpine
+    container_name: tg2-redis-staging
+    volumes:
+      - ./redis-data:/data
+      - ./redis.conf:/usr/local/etc/redis/redis.conf
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    networks:
+      app-net:
+        ipv4_address: 172.30.0.2
+    restart: unless-stopped  # 添加重启策略
+    healthcheck:  # 添加健康检查
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+
+  bot:
+    build: ../..
+    container_name: tg2-bot-staging
+    depends_on:
+      - redis
+    environment:
+      HTTP_PROXY: socks5h://tor:9050
+      HTTPS_PROXY: socks5h://tor:9050
+      NO_PROXY: localhost,127.0.0.1,redis
+      DENO_TMPDIR: "/tmp"
+      NODE_ENV: staging
+    env_file:
+      - .env.staging
+    volumes:
+      - ./tmp:/tmp
+    working_dir: /app
+    restart: unless-stopped
+    networks:
+      app-net:
+        ipv4_address: 172.30.0.3
+
+
+networks:
+  app-net:
+    external: true
+    name: app-net  # ✅ 关键修正
+

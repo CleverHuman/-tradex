@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # Tor服务 local dev
+  tor:
+    build:
+      context: ./tor
+      dockerfile: Dockerfile
+    container_name: tor
+    restart: always
+    networks:
+      base-net:
+        ipv4_address: 172.20.0.10
+      app-net:
+        ipv4_address: 172.30.0.10
+    ports:
+      - "127.0.0.1:9050:9050"
+    entrypoint: ["/init-fix-permissions.sh"]
+    volumes:
+      - ./tor/torrc:/etc/tor/torrc:ro
+      - ./tor/tor-data:/var/lib/tor  # 挂载整个Tor数据目录
+      - ./tor/init-fix-permissions.sh:/init-fix-permissions.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl --socks5-hostname 127.0.0.1:9050 https://check.torproject.org | grep -q 'Congratulations'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  base-net:
+    name: base-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+  app-net:
+    name: app-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24

@@ -1,0 +1,36 @@
+# === SOCKS Proxy ===
+# 监听所有接口，允许容器网络访问
+SocksPort 0.0.0.0:9050
+
+# SocksPolicy - 允许基础网络和应用网络
+SocksPolicy accept 127.0.0.1
+SocksPolicy accept 172.20.0.0/24  # base-net
+SocksPolicy accept 172.30.0.0/24  # app-net
+SocksPolicy reject *
+
+# === Hidden Services ===
+# SSH Hidden Service - 转发到宿主机的6969端口
+HiddenServiceDir /var/lib/tor/hidden_service_ssh/
+HiddenServicePort 22 172.20.0.1:6969  # 指向宿主机在base-net中的IP
+
+# Nginx Hidden Service - 转发到nginx容器的80端口
+HiddenServiceDir /var/lib/tor/hidden_service_web/
+HiddenServicePort 80 172.30.0.20:80  # 指向nginx在app-net中的固定IP
+
+### Data Directory (挂载到 docker 卷)
+DataDirectory /var/lib/tor
+
+### 避免频繁切换电路（稳定性关键）
+UseEntryGuards 1
+AvoidDiskWrites 1
+MaxCircuitDirtiness 600
+
+### 日志降噪（生产环境必须）
+Log notice stderr
+SafeLogging 1
+
+### 防止压缩炸弹日志刷屏（你之前遇到的）
+SafeLogging 1
+
+
+# 退出策略
